@@ -28,6 +28,13 @@ import java.util.concurrent.ConcurrentMap;
 /**
  * ConcurrentHashSet implementation. Null elements are not permitted.
  *
+ * <p>Serialized non-empty sets contain the presence-marker enum
+ * {@code com.networknt.utility.ConcurrentHashSet$Present} and
+ * {@code java.lang.Enum}. Deserialization allowlists must permit both
+ * in addition to the existing serialized types. Earlier versions cannot
+ * read these non-empty sets; upgrade readers before writers during a
+ * rolling upgrade. Previously serialized empty sets remain readable.
+ *
  * @param <E> element
  */
 public class ConcurrentHashSet<E> extends AbstractSet<E> implements Set<E>, java.io.Serializable {
