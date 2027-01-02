@@ -38,6 +38,10 @@ import java.util.regex.Pattern;
  * arrays element by element. Other non-null matches, including large numbers,
  * decimals, booleans and objects, are replaced in full with a single asterisk.
  *
+ * <p>For regex and JSON rules, a match with no capture groups masks the entire value.
+ * To mask a sequence of digits, use {@code ^(\d+)$}. With {@code ^(\d)+$},
+ * Java retains only the last digit in the repeated group, leaving earlier digits visible.
+ *
  * @author Steve Hu
  */
 public class Mask {
@@ -125,7 +129,8 @@ public class Mask {
                 if (matcher.matches()) {
                     replacementString = maskCaptureGroups(stringToBeMasked, matcher, maskingChar);
                 }
-            } catch (Exception e) {
+            } catch (Exception | StackOverflowError e) {
+                // Repeated alternatives can exhaust the regex matcher's stack.
                 replacementString = StringUtils.rightPad("", stringToBeMasked.length(), maskingChar);
             }
         } else {
@@ -135,6 +140,9 @@ public class Mask {
     }
 
     private static String maskCaptureGroups(String input, Matcher matcher, char maskingChar) {
+        if (matcher.groupCount() == 0) {
+            return StringUtils.rightPad("", input.length(), maskingChar);
+        }
         char[] masked = input.toCharArray();
         for (int i = 1; i <= matcher.groupCount(); i++) {
             int start = matcher.start(i);

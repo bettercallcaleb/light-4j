@@ -2,5 +2,8 @@
 # uri before logging it. If you want to overwrite this config file, please
 # make sure that this entry is not removed. The metrics module is using it.
 string: '${mask.string:{"uri":{"password=[^&]*": "password=******"}}}'
+# For regex and json rules, a match without capture groups masks the whole value.
+# Put repetition inside the capture group. ^(\d+)$ masks all digits, while ^(\d)+$
+# masks only the last digit because Java retains only the final capture.
 regex: ${mask.regex:}
 json: ${mask.json:}

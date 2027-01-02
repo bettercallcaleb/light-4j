@@ -82,9 +82,28 @@ public class MaskTest {
 
     @Test
     public void testJsonMaskUnmatchedOptionalGroupFailsClosed() {
-        String masked = Mask.maskJson("{\"value\":\"bar\"}",
-                Map.of("$.value", "^(foo)?(bar)$"));
-        Assertions.assertEquals("***", JsonPath.parse(masked).read("$.value", String.class));
+        String masked = Mask.maskJson("{\"value\":\"id=bar\"}",
+                Map.of("$.value", "^id=(foo)?(bar)$"));
+        Assertions.assertEquals("******", JsonPath.parse(masked).read("$.value", String.class));
+    }
+
+    @Test
+    public void testJsonMaskWithoutCaptureGroupsMasksWholeMatch() {
+        String masked = Mask.maskJson("{\"value\":\"123456789\"}", Map.of("$.value", "\\d{9}"));
+        Assertions.assertEquals("*********", JsonPath.parse(masked).read("$.value", String.class));
+    }
+
+    @Test
+    public void testJsonMaskCapturesEntireRepetition() {
+        String masked = Mask.maskJson("{\"value\":\"id=12345\"}", Map.of("$.value", "^id=(\\d+)$"));
+        Assertions.assertEquals("id=*****", JsonPath.parse(masked).read("$.value", String.class));
+    }
+
+    @Test
+    public void testJsonMaskLongAlternationFailsClosed() {
+        String value = "ab".repeat(25000);
+        String masked = Mask.maskJson("{\"value\":\"" + value + "\"}", Map.of("$.value", "^((?:a|b)+)$"));
+        Assertions.assertEquals("*".repeat(value.length()), JsonPath.parse(masked).read("$.value", String.class));
     }
 
     @Test
