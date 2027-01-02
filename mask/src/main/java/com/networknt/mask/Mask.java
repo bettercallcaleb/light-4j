@@ -129,7 +129,7 @@ public class Mask {
                 if (matcher.matches()) {
                     replacementString = maskCaptureGroups(stringToBeMasked, matcher, maskingChar);
                 }
-            } catch (Exception | StackOverflowError e) {
+            } catch (Exception | StackOverflowError _) {
                 // Repeated alternatives can exhaust the regex matcher's stack.
                 replacementString = StringUtils.rightPad("", stringToBeMasked.length(), maskingChar);
             }
