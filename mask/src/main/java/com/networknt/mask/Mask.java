@@ -123,17 +123,7 @@ public class Mask {
                 }
                 Matcher matcher = pattern.matcher(stringToBeMasked);
                 if (matcher.matches()) {
-                    char[] masked = stringToBeMasked.toCharArray();
-                    for (int i = 1; i <= matcher.groupCount(); i++) {
-                        int start = matcher.start(i);
-                        if (start < 0) {
-                            // An unmatched group must retain the existing fail-closed behavior.
-                            return StringUtils.rightPad("", stringToBeMasked.length(), maskingChar);
-                        }
-                        // Mask the captured span, not an earlier occurrence of the same text.
-                        Arrays.fill(masked, start, matcher.end(i), maskingChar);
-                    }
-                    replacementString = new String(masked);
+                    replacementString = maskCaptureGroups(stringToBeMasked, matcher, maskingChar);
                 }
             } catch (Exception e) {
                 replacementString = StringUtils.rightPad("", stringToBeMasked.length(), maskingChar);
@@ -144,6 +134,19 @@ public class Mask {
         return replacementString;
     }
 
+    private static String maskCaptureGroups(String input, Matcher matcher, char maskingChar) {
+        char[] masked = input.toCharArray();
+        for (int i = 1; i <= matcher.groupCount(); i++) {
+            int start = matcher.start(i);
+            if (start < 0) {
+                // An unmatched group must retain the existing fail-closed behavior.
+                return StringUtils.rightPad("", input.length(), maskingChar);
+            }
+            // Mask the captured span, not an earlier occurrence of the same text.
+            Arrays.fill(masked, start, matcher.end(i), maskingChar);
+        }
+        return new String(masked);
+    }
 
     /**
      * Replace values in JSON using json path
