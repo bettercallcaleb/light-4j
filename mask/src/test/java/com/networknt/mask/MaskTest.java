@@ -64,6 +64,30 @@ public class MaskTest {
     }
 
     @Test
+    public void testJsonMaskUsesCaptureGroupPosition() {
+        String input = "{\"value\":\"ref=foobar;secret=bar\"}";
+        String masked = Mask.maskJson(input, Map.of("$.value", "^ref=foobar;secret=(bar)$"));
+        Assertions.assertEquals("ref=foobar;secret=***", JsonPath.parse(masked).read("$.value", String.class));
+    }
+
+    @Test
+    public void testJsonMaskRepeatedAndNestedCaptureGroups() {
+        String repeated = Mask.maskJson("{\"value\":\"bar/bar/bar\"}",
+                Map.of("$.value", "^bar/(bar)/(bar)$"));
+        Assertions.assertEquals("bar/***/***", JsonPath.parse(repeated).read("$.value", String.class));
+        String nested = Mask.maskJson("{\"value\":\"abcd\"}",
+                Map.of("$.value", "^a(b(cd))$"));
+        Assertions.assertEquals("a***", JsonPath.parse(nested).read("$.value", String.class));
+    }
+
+    @Test
+    public void testJsonMaskUnmatchedOptionalGroupFailsClosed() {
+        String masked = Mask.maskJson("{\"value\":\"bar\"}",
+                Map.of("$.value", "^(foo)?(bar)$"));
+        Assertions.assertEquals("***", JsonPath.parse(masked).read("$.value", String.class));
+    }
+
+    @Test
     public void testMaskString() {
         String url1 = "/v1/customer?sin=123456789&password=secret&number=1234567890123456";
         String output = Mask.maskString(url1, "uri");

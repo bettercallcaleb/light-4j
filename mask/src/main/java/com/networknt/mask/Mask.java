@@ -114,7 +114,6 @@ public class Mask {
         if (stringToBeMasked == null || stringToBeMasked.length() == 0)
             return stringToBeMasked;
         String replacementString = "";
-        String padGroup;
         if (!StringUtils.isEmpty(regex)) {
             try {
                 Pattern pattern = patternCache.get(regex);
@@ -124,13 +123,17 @@ public class Mask {
                 }
                 Matcher matcher = pattern.matcher(stringToBeMasked);
                 if (matcher.matches()) {
-                    String currentGroup;
-                    for (int i = 0; i < matcher.groupCount(); i++) {
-                        currentGroup = matcher.group(i + 1);
-                        padGroup = StringUtils.rightPad("", currentGroup.length(), maskingChar);
-                        stringToBeMasked = StringUtils.replace(stringToBeMasked, currentGroup, padGroup, 1);
+                    char[] masked = stringToBeMasked.toCharArray();
+                    for (int i = 1; i <= matcher.groupCount(); i++) {
+                        int start = matcher.start(i);
+                        if (start < 0) {
+                            // An unmatched group must retain the existing fail-closed behavior.
+                            return StringUtils.rightPad("", stringToBeMasked.length(), maskingChar);
+                        }
+                        // Mask the captured span, not an earlier occurrence of the same text.
+                        Arrays.fill(masked, start, matcher.end(i), maskingChar);
                     }
-                    replacementString = stringToBeMasked;
+                    replacementString = new String(masked);
                 }
             } catch (Exception e) {
                 replacementString = StringUtils.rightPad("", stringToBeMasked.length(), maskingChar);
